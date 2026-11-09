@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380" fill="none">
+  <rect width="600" height="380" fill="#F8FAFC"/>
+  <circle cx="300" cy="190" r="145" fill="#EFF6FF"/>
+  <rect x="125" y="140" width="350" height="105" rx="20" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>
+  <rect x="145" y="162" width="135" height="60" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="3"/>
+  <line x1="162" y1="176" x2="262" y2="176" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+  <line x1="162" y1="192" x2="262" y2="192" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+  <line x1="162" y1="208" x2="262" y2="208" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="385" cy="192" r="42" fill="#0F172A" stroke="#334155" stroke-width="5"/>
+  <circle cx="385" cy="192" r="27" fill="#2563EB"/>
+  <circle cx="375" cy="182" r="8" fill="#BFDBFE"/>
+  <rect x="165" y="245" width="36" height="14" rx="4" fill="#334155"/>
+  <rect x="399" y="245" width="36" height="14" rx="4" fill="#334155"/>
+  <circle cx="315" cy="168" r="6" fill="#10B981"/>
+  <text x="300" y="340" text-anchor="middle" font-family="Inter, sans-serif" font-size="15" font-weight="600" fill="#475569">PROYEKTOR &amp; DISPLAY PRESENTASI</text>
+</svg>
+
