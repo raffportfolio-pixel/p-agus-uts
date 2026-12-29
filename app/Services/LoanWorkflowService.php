@@ -190,8 +190,8 @@ class LoanWorkflowService
                 return $lockedLoan->fresh(['items.equipment.category', 'user', 'approver']);
             });
         } catch (QueryException $e) {
-            // Tangkap pelanggaran UNIQUE(equipment_id, active_lock) dari SQLite jika terjadi balapan request bersamaan
-            if (str_contains($e->getMessage(), 'UNIQUE constraint failed')) {
+            // Tangkap pelanggaran UNIQUE(equipment_id, active_lock) di SQLite maupun MySQL jika terjadi balapan request
+            if (str_contains($e->getMessage(), 'UNIQUE constraint failed') || str_contains($e->getMessage(), 'Duplicate entry')) {
                 throw ValidationException::withMessages([
                     'equipment' => 'Salah satu unit alat baru saja direservasi atau dipinjam oleh transaksi lain secara bersamaan. Silakan periksa kembali ketersediaan unit.',
                 ]);
