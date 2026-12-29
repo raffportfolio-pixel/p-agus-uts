@@ -1,4 +1,4 @@
-name: CI/CD Deploy SIPAK Cloud (FTP)
+name: CI/CD Deploy SIPAK Cloud (SFTP)
 
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
         run: php artisan test
 
   deploy:
-    name: Deploy via FTP to Virtualmin (raalfy.ftiku.my.id)
+    name: Deploy via SFTP (Port 2222) to Virtualmin
     needs: test
     runs-on: ubuntu-latest
 
@@ -53,24 +53,34 @@ jobs:
       - name: Install production dependencies
         run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
 
-      - name: Sync files to Virtualmin via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          server-dir: /app/
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            **/tests/**
-            .env
-            .env.*
-            !.env.example
-            database/*.sqlite
-            storage/logs/**
-            storage/framework/cache/**
-            storage/framework/sessions/**
-            storage/framework/views/**
-            storage/app/public/**
+      - name: Install SFTP tools (lftp & sshpass)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp sshpass
+
+      - name: Sync files to Virtualmin via SFTP (Port 2222)
+        env:
+          SSHPASS: ${{ secrets.FTP_PASSWORD }}
+          SFTP_HOST: ${{ secrets.FTP_SERVER }}
+          SFTP_USER: ${{ secrets.FTP_USERNAME }}
+        run: |
+          lftp -e "
+            set sftp:connect-program 'sshpass -e ssh -a -x -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15';
+            set net:timeout 20;
+            set net:max-retries 2;
+            set cmd:fail-exit true;
+            open sftp://${SFTP_USER}@${SFTP_HOST}:2222;
+            mkdir -p -f app;
+            mirror --reverse --parallel=4 --verbose \
+              --exclude-glob .git* \
+              --exclude-glob .git/** \
+              --exclude-glob node_modules/** \
+              --exclude-glob tests/** \
+              --exclude '^\.env$' \
+              --exclude-glob database/*.sqlite \
+              --exclude-glob storage/logs/** \
+              --exclude-glob storage/framework/cache/** \
+              --exclude-glob storage/framework/sessions/** \
+              --exclude-glob storage/framework/views/** \
+              --exclude-glob storage/app/public/** \
+              . app;
+            bye
+          "
