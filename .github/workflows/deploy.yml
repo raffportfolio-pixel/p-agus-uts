@@ -1,4 +1,4 @@
-name: CI/CD Deploy SIPAK Cloud (SFTP)
+name: CI/CD Deploy SIPAK Cloud
 
 on:
   push:
@@ -35,52 +35,33 @@ jobs:
         run: php artisan test
 
   deploy:
-    name: Deploy via SFTP (Port 2222) to Virtualmin
+    name: Deploy to Virtualmin (raalfy.ftiku.my.id)
     needs: test
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup PHP 8.3
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: pdo_mysql, mbstring, fileinfo
-          coverage: none
-
-      - name: Install production dependencies
-        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
-
-      - name: Install SFTP tools (lftp & sshpass)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp sshpass
-
-      - name: Sync files to Virtualmin via SFTP (Port 2222)
+      - name: Trigger HTTPS Deploy Webhook
         env:
-          SSHPASS: ${{ secrets.FTP_PASSWORD }}
-          SFTP_HOST: ${{ secrets.FTP_SERVER }}
-          SFTP_USER: ${{ secrets.FTP_USERNAME }}
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
         run: |
-          lftp -e "
-            set sftp:connect-program 'sshpass -e ssh -a -x -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15';
-            set net:timeout 20;
-            set net:max-retries 2;
-            set cmd:fail-exit true;
-            open sftp://${SFTP_USER}@${SFTP_HOST}:2222;
-            mkdir -p -f app;
-            mirror --reverse --parallel=4 --verbose \
-              --exclude-glob .git* \
-              --exclude-glob .git/** \
-              --exclude-glob node_modules/** \
-              --exclude-glob tests/** \
-              --exclude '^\.env$' \
-              --exclude-glob database/*.sqlite \
-              --exclude-glob storage/logs/** \
-              --exclude-glob storage/framework/cache/** \
-              --exclude-glob storage/framework/sessions/** \
-              --exclude-glob storage/framework/views/** \
-              --exclude-glob storage/app/public/** \
-              . app;
-            bye
-          "
+          if [ -z "${DEPLOY_URL}" ] || [ -z "${DEPLOY_TOKEN}" ]; then
+            echo "ERROR: Secret DEPLOY_URL dan DEPLOY_TOKEN wajib diisi di GitHub Actions Secrets."
+            exit 1
+          fi
+
+          echo "Mengirim permintaan deploy ke server Virtualmin..."
+          HTTP_CODE=$(curl -k -sS -o deploy_response.json -w "%{http_code}" \
+            --max-time 300 \
+            -X POST "${DEPLOY_URL}" \
+            -H "X-Deploy-Token: ${DEPLOY_TOKEN}" \
+            -H "Accept: application/json")
+
+          echo "HTTP Status: ${HTTP_CODE}"
+          cat deploy_response.json
+          echo ""
+
+          if [ "${HTTP_CODE}" -ne 200 ]; then
+            echo "Deploy gagal dengan status HTTP ${HTTP_CODE}."
+            exit 1
+          fi
