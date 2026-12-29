@@ -1,72 +1,69 @@
 @extends('layouts.app')
 
-@section('title', 'Katalog Alat Kampus')
+@section('title', 'Katalog Alat')
 
 @section('content')
 <div class="page-header">
     <div>
-        <h1 class="page-title">Katalog Inventaris Alat Kampus</h1>
+        <h1 class="page-title">{{ auth()->user()->isAdmin() ? 'Inventaris Alat Laboratorium' : 'Cari Alat Laboratorium' }}</h1>
         <p class="page-description">
-            Tersedia <strong>{{ $availableTotal }} unit siap dipinjam</strong>. Setiap fisik alat memiliki kode inventaris unik untuk memastikan pelacakan dan reservasi yang akurat.
+            Saat ini tersedia <strong>{{ $availableTotal }} unit alat siap dipinjam</strong>. Pilih alat untuk melihat detail atau langsung ajukan peminjaman.
         </p>
     </div>
     <div class="page-actions">
         @if(auth()->user()->isMahasiswa())
-            <a href="{{ route('student.loans.create') }}" class="btn btn-primary">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                Ajukan Peminjaman
-            </a>
+            <a href="{{ route('student.loans.create') }}" class="btn btn-primary">+ Pinjam Beberapa Alat</a>
         @else
-            <a href="{{ route('admin.equipment.create') }}" class="btn btn-primary">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                Tambah Unit Alat
-            </a>
+            <a href="{{ route('admin.equipment.create') }}" class="btn btn-primary">+ Tambah Alat Baru</a>
         @endif
     </div>
 </div>
 
-<!-- Filter & Pencarian -->
+@if(auth()->user()->isAdmin())
+    <nav class="subnav" aria-label="Menu Inventaris">
+        <a href="{{ route('admin.equipment.index') }}" class="subnav-link">
+            Daftar Unit Alat
+        </a>
+        <a href="{{ route('admin.categories.index') }}" class="subnav-link">
+            Kategori Alat
+        </a>
+        <a href="{{ route('catalog.index') }}" class="subnav-link active" aria-current="page">
+            Tampilan Katalog
+        </a>
+    </nav>
+@endif
+
 <form method="GET" action="{{ route('catalog.index') }}" class="filter-bar">
-    <div class="filter-group" style="flex: 2; min-width: 240px;">
-        <label for="q" class="filter-label">Cari Kode Unit / Nama / Merk / Lokasi</label>
-        <input type="text" id="q" name="q" value="{{ $filters['q'] }}" class="form-control" placeholder="Contoh: CAM-SNY-001, Sony a6400, Epson, Lab Multimedia...">
+    <div class="filter-group" style="flex: 2; min-width: 230px;">
+        <label for="q" class="filter-label">Cari nama alat, merk, lokasi, atau kode</label>
+        <input type="text" id="q" name="q" value="{{ $filters['q'] }}" class="form-control" placeholder="Ketik Kamera Sony, Proyektor, Mikrofon...">
     </div>
 
     <div class="filter-group">
-        <label for="category_id" class="filter-label">Kategori Alat</label>
+        <label for="category_id" class="filter-label">Kategori</label>
         <select id="category_id" name="category_id" class="form-control">
             <option value="">Semua Kategori</option>
             @foreach($categories as $cat)
                 <option value="{{ $cat->id }}" {{ (string) $filters['category_id'] === (string) $cat->id ? 'selected' : '' }}>
-                    {{ $cat->name }} ({{ $cat->available_count }} tersedia)
+                    {{ $cat->name }} ({{ $cat->available_count }} siap)
                 </option>
             @endforeach
         </select>
     </div>
 
     <div class="filter-group">
-        <label for="status" class="filter-label">Status Ketersediaan</label>
+        <label for="status" class="filter-label">Ketersediaan</label>
         <select id="status" name="status" class="form-control">
             <option value="">Semua Status</option>
             <option value="tersedia" {{ $filters['status'] === 'tersedia' ? 'selected' : '' }}>Tersedia</option>
-            <option value="direservasi" {{ $filters['status'] === 'direservasi' ? 'selected' : '' }}>Direservasi</option>
+            <option value="direservasi" {{ $filters['status'] === 'direservasi' ? 'selected' : '' }}>Dipesan</option>
             <option value="dipinjam" {{ $filters['status'] === 'dipinjam' ? 'selected' : '' }}>Sedang Dipinjam</option>
-            <option value="perawatan" {{ $filters['status'] === 'perawatan' ? 'selected' : '' }}>Dalam Perawatan</option>
+            <option value="perawatan" {{ $filters['status'] === 'perawatan' ? 'selected' : '' }}>Sedang Diservis</option>
         </select>
     </div>
 
-    <div class="filter-group">
-        <label for="condition" class="filter-label">Kondisi Fisik</label>
-        <select id="condition" name="condition" class="form-control">
-            <option value="">Semua Kondisi</option>
-            <option value="baik" {{ $filters['condition'] === 'baik' ? 'selected' : '' }}>Kondisi Baik</option>
-            <option value="rusak_ringan" {{ $filters['condition'] === 'rusak_ringan' ? 'selected' : '' }}>Rusak Ringan</option>
-            <option value="rusak_berat" {{ $filters['condition'] === 'rusak_berat' ? 'selected' : '' }}>Rusak Berat</option>
-        </select>
-    </div>
-
-    <div style="display: flex; gap: 0.45rem;">
-        <button type="submit" class="btn btn-primary">Filter</button>
+    <div style="display: flex; gap: 0.5rem;">
+        <button type="submit" class="btn btn-primary">Cari</button>
         @if($filters['q'] || $filters['category_id'] || $filters['status'] || $filters['condition'])
             <a href="{{ route('catalog.index') }}" class="btn btn-secondary">Reset</a>
         @endif
@@ -76,12 +73,11 @@
 @if($equipmentList->isEmpty())
     <div class="card">
         <div class="empty-state">
-            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--text-muted);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <div class="empty-state-title">Tidak ada unit alat yang cocok dengan pencarian Anda</div>
+            <div class="empty-state-title">Tidak ada alat yang cocok dengan pencarian Anda</div>
             <p class="empty-state-desc">
-                Coba gunakan kata kunci yang lebih umum atau hapus filter status/kategori untuk melihat seluruh inventaris laboratorium.
+                Coba gunakan kata kunci lain atau hapus filter kategori dan ketersediaan.
             </p>
-            <a href="{{ route('catalog.index') }}" class="btn btn-secondary">Tampilkan Semua Unit</a>
+            <a href="{{ route('catalog.index') }}" class="btn btn-secondary">Tampilkan Semua Alat</a>
         </div>
     </div>
 @else
@@ -90,9 +86,15 @@
             <article class="equipment-card">
                 <div class="equipment-card-media">
                     @if($unit->imageUrl())
-                        <img src="{{ $unit->imageUrl() }}" alt="{{ $unit->name }} ({{ $unit->inventory_code }})" loading="lazy">
+                        <img
+                            src="{{ $unit->imageUrl() }}"
+                            alt="{{ $unit->name }} ({{ $unit->inventory_code }})"
+                            width="600"
+                            height="380"
+                            @if($loop->index < 3) fetchpriority="high" @else loading="lazy" @endif
+                        >
                     @else
-                        <div style="color: var(--text-muted); font-size: 0.85rem;">Tidak ada foto</div>
+                        <div style="color: var(--text-muted); font-size: 0.88rem;">Belum ada foto</div>
                     @endif
                     <div class="equipment-card-badges">
                         <span class="code-badge">{{ $unit->inventory_code }}</span>
@@ -106,48 +108,48 @@
                         <a href="{{ route('catalog.show', $unit) }}" style="color: inherit;">{{ $unit->name }}</a>
                     </h2>
                     <div class="equipment-card-specs">
-                        {{ $unit->specifications ?: $unit->description }}
+                        {{ Str::limit($unit->specifications ?: $unit->description, 95) }}
                     </div>
 
                     <div class="equipment-meta-list">
                         <div class="equipment-meta-row">
-                            <span>Kondisi Unit:</span>
+                            <span>Kondisi:</span>
                             @include('partials.status-badge', ['type' => 'condition', 'value' => $unit->condition])
                         </div>
                         <div class="equipment-meta-row">
-                            <span>Lokasi Simpan:</span>
-                            <strong style="color: var(--text-primary); text-align: right;">{{ Str::limit($unit->location ?? '-', 32) }}</strong>
+                            <span>Lokasi:</span>
+                            <strong style="color: var(--text-primary); text-align: right;">{{ Str::limit($unit->location ?? '-', 30) }}</strong>
                         </div>
                         @if($unit->activeLoanItem && $unit->activeLoanItem->loan)
                             <div class="equipment-meta-row">
-                                <span>Terikat Sampai:</span>
-                                <span style="color: var(--warning-text); font-weight: 600;">
+                                <span>Dipakai sampai:</span>
+                                <strong style="color: var(--warning-text);">
                                     {{ $unit->activeLoanItem->loan->due_date?->format('d M Y') }}
-                                </span>
+                                </strong>
                             </div>
                         @endif
                     </div>
                 </div>
 
                 <div class="equipment-card-footer">
-                    <a href="{{ route('catalog.show', $unit) }}" class="btn btn-sm btn-secondary">Lihat Detail</a>
+                    <a href="{{ route('catalog.show', $unit) }}" class="btn btn-sm btn-secondary">Detail</a>
 
                     @if(auth()->user()->isMahasiswa())
                         @if($unit->isAvailableForLoan())
-                            <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 600; color: var(--accent); cursor: pointer;">
-                                    <input type="checkbox" class="js-catalog-select" value="{{ $unit->id }}" style="width: 16px; height: 16px; accent-color: var(--accent);">
-                                    Pilih Unit
+                            <div style="display: flex; align-items: center; gap: 0.55rem;">
+                                <label style="display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0 0.35rem; font-size: 0.85rem; font-weight: 600; color: var(--accent);">
+                                    <input type="checkbox" class="js-catalog-select" value="{{ $unit->id }}" style="width: 18px; height: 18px; accent-color: var(--accent);">
+                                    <span>Pilih</span>
                                 </label>
                                 <a href="{{ route('student.loans.create', ['equipment_id' => $unit->id]) }}" class="btn btn-sm btn-primary">
-                                    Ajukan
+                                    Pinjam
                                 </a>
                             </div>
                         @else
-                            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 500;">Tidak dapat diajukan</span>
+                            <span style="font-size: 0.83rem; color: var(--text-muted); font-weight: 600;">Sedang tidak tersedia</span>
                         @endif
                     @else
-                        <a href="{{ route('admin.equipment.edit', $unit) }}" class="btn btn-sm btn-secondary">Kelola Unit</a>
+                        <a href="{{ route('admin.equipment.edit', $unit) }}" class="btn btn-sm btn-secondary">Edit Alat</a>
                     @endif
                 </div>
             </article>
@@ -156,12 +158,12 @@
 
     @if(auth()->user()->isMahasiswa())
         <div id="catalog-selection-tray" class="floating-selection-bar" style="display: none;">
-            <div style="display: flex; align-items: center; gap: 0.75rem;">
-                <span class="badge badge-info" id="catalog-tray-count">0 unit dipilih</span>
-                <span style="font-size: 0.9rem;">Lanjutkan untuk mengisi tanggal pengambilan dan keperluan peminjaman.</span>
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                <span class="badge badge-info" id="catalog-tray-count">0 alat dipilih</span>
+                <span style="font-size: 0.92rem;">Lanjutkan untuk mengisi tanggal ambil dan keperluan peminjaman.</span>
             </div>
             <a id="catalog-tray-link" data-base-url="{{ route('student.loans.create') }}" href="{{ route('student.loans.create') }}" class="btn btn-primary">
-                Ajukan Peminjaman untuk Unit Terpilih &rarr;
+                Lanjut Pinjam Alat Terpilih
             </a>
         </div>
     @endif
@@ -169,4 +171,3 @@
     @include('partials.pagination', ['paginator' => $equipmentList])
 @endif
 @endsection
-

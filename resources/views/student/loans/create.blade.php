@@ -1,23 +1,23 @@
 @extends('layouts.app')
 
-@section('title', 'Formulir Pengajuan Peminjaman Alat')
+@section('title', 'Ajukan Pinjam Alat')
 
 @section('content')
 <div class="breadcrumb">
-    <a href="{{ route('student.dashboard') }}">Dashboard Mahasiswa</a>
+    <a href="{{ route('student.dashboard') }}">Beranda</a>
     <span>/</span>
-    <span>Formulir Pengajuan Peminjaman</span>
+    <span>Pinjam Alat</span>
 </div>
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Formulir Pengajuan Peminjaman Alat</h1>
+        <h1 class="page-title">Pinjam Alat Laboratorium</h1>
         <p class="page-description">
-            Pilih satu atau beberapa unit alat yang tersedia, tentukan rencana tanggal pengambilan dan batas pengembalian, lalu tinjau ringkasan unit terpilih sebelum mengirim pengajuan.
+            Isi keperluan dan tanggal pinjam, centang alat yang dibutuhkan, lalu kirim permintaan Anda.
         </p>
     </div>
     <div class="page-actions">
-        <a href="{{ route('catalog.index') }}" class="btn btn-secondary">Lihat Katalog Lengkap</a>
+        <a href="{{ route('catalog.index') }}" class="btn btn-secondary">Lihat Foto di Katalog</a>
     </div>
 </div>
 
@@ -32,25 +32,24 @@
     <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', $idempotencyKey) }}">
 
     <div class="grid-form-sidebar">
-        <!-- Kolom Kiri: Data Pengajuan & Ringkasan Unit Terpilih -->
-        <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+        <!-- Langkah 1: Data Kegiatan & Ringkasan Kirim -->
+        <div style="display: flex; flex-direction: column; gap: 1.35rem;">
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <h2 class="card-title">1. Informasi Kegiatan &amp; Jadwal</h2>
-                        <p class="card-subtitle">Isi rincian keperluan akademik dan tanggal peminjaman</p>
+                        <h2 class="card-title">1. Keperluan &amp; Tanggal</h2>
                     </div>
                 </div>
                 <div class="card-body">
                     <div class="form-group">
-                        <label for="purpose" class="form-label">Keperluan / Nama Kegiatan <span class="required">*</span></label>
+                        <label for="purpose" class="form-label">Untuk Kegiatan Apa? <span class="required">*</span></label>
                         <input
                             type="text"
                             id="purpose"
                             name="purpose"
                             value="{{ old('purpose') }}"
                             class="form-control @error('purpose') is-invalid @enderror"
-                            placeholder="Contoh: Praktikum Fotografi & Dokumentasi Tugas Akhir"
+                            placeholder="Contoh: Praktikum Fotografi / Liputan Seminar"
                             required
                         >
                         @error('purpose')
@@ -59,7 +58,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="course_or_organization" class="form-label">Mata Kuliah / Organisasi Kemahasiswaan <span class="required">*</span></label>
+                        <label for="course_or_organization" class="form-label">Mata Kuliah / Organisasi <span class="required">*</span></label>
                         <input
                             type="text"
                             id="course_or_organization"
@@ -75,7 +74,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="lecturer_or_pic" class="form-label">Dosen Pengampu / Pembina Penanggung Jawab <span class="required">*</span></label>
+                        <label for="lecturer_or_pic" class="form-label">Dosen Pengampu / Pembina <span class="required">*</span></label>
                         <input
                             type="text"
                             id="lecturer_or_pic"
@@ -91,8 +90,8 @@
                     </div>
 
                     <div class="grid-2">
-                        <div class="form-group">
-                            <label for="planned_pickup_date" class="form-label">Rencana Tanggal Ambil <span class="required">*</span></label>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="planned_pickup_date" class="form-label">Tanggal Ambil <span class="required">*</span></label>
                             <input
                                 type="date"
                                 id="planned_pickup_date"
@@ -107,8 +106,8 @@
                             @enderror
                         </div>
 
-                        <div class="form-group">
-                            <label for="due_date" class="form-label">Batas Pengembalian <span class="required">*</span></label>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="due_date" class="form-label">Tanggal Kembali <span class="required">*</span></label>
                             <input
                                 type="date"
                                 id="due_date"
@@ -126,14 +125,12 @@
                 </div>
             </div>
 
-            <!-- Ringkasan Unit Terpilih (Live Summary Sebelum Dikirim) -->
             <div class="card" style="border-color: var(--accent-border);">
                 <div class="card-header" style="background: var(--accent-soft);">
                     <div>
-                        <h2 class="card-title" style="color: var(--accent);">Ringkasan Unit Terpilih</h2>
-                        <p class="card-subtitle">Periksa kembali kode inventaris unit sebelum mengirim</p>
+                        <h2 class="card-title" style="color: var(--accent);">Alat yang Akan Dipinjam</h2>
                     </div>
-                    <span class="badge badge-info" id="selected-units-count">0 Unit Dipilih</span>
+                    <span class="badge badge-info" id="selected-units-count">0 alat dipilih</span>
                 </div>
                 <div class="card-body">
                     @error('equipment_ids')
@@ -144,43 +141,37 @@
                     @enderror
 
                     <div id="selected-units-summary">
-                        <div style="color: var(--text-muted); font-size: 0.85rem;">Memuat daftar unit terpilih...</div>
-                    </div>
-
-                    <div style="margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--border-color); font-size: 0.79rem; color: var(--text-secondary);">
-                        <strong>Catatan Aturan Peminjaman:</strong><br>
-                        Pengajuan berstatus <em>Menunggu</em> belum mengunci/mereservasi unit alat. Unit akan direservasi secara eksklusif setelah pengajuan disetujui oleh petugas laboratorium.
+                        <div style="color: var(--text-muted); font-size: 0.9rem;">Memuat pilihan alat...</div>
                     </div>
                 </div>
                 <div class="card-footer">
-                    <button type="submit" class="btn btn-primary btn-lg btn-block" data-loading-text="Mengirim Pengajuan Peminjaman...">
-                        Ajukan Peminjaman
+                    <button type="submit" class="btn btn-primary btn-lg btn-block" data-loading-text="Mengirim Permintaan...">
+                        Kirim Permintaan Pinjam
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- Kolom Kanan: Daftar Pemilihan Unit Alat -->
+        <!-- Langkah 2: Daftar Pemilihan Alat -->
         <div class="card">
             <div class="card-header">
                 <div>
-                    <h2 class="card-title">2. Pilih Unit Alat Laboratorium ({{ $availableEquipment->count() }} Unit Tersedia)</h2>
-                    <p class="card-subtitle">Centang satu atau beberapa kode unit yang dibutuhkan dalam satu transaksi</p>
+                    <h2 class="card-title">2. Pilih Alat ({{ $availableEquipment->count() }} Tersedia)</h2>
+                    <p class="card-subtitle">Centang satu atau beberapa alat yang ingin Anda pinjam.</p>
                 </div>
             </div>
             <div class="card-body">
-                <!-- Filter Cepat Unit pada Form -->
-                <div class="grid-2" style="margin-bottom: 1rem;">
+                <div class="grid-2" style="margin-bottom: 1.15rem;">
                     <div>
-                        <label for="unit-live-search" class="filter-label">Cari Kode Inventaris atau Nama Alat</label>
-                        <input type="text" id="unit-live-search" class="form-control" placeholder="Ketik CAM-SNY, Proyektor, Rode, Laptop...">
+                        <label for="unit-live-search" class="filter-label">Cari nama atau kode alat</label>
+                        <input type="text" id="unit-live-search" class="form-control" placeholder="Ketik Sony, Proyektor, Mikrofon...">
                     </div>
                     <div>
-                        <label for="unit-category-filter" class="filter-label">Filter Kategori</label>
+                        <label for="unit-category-filter" class="filter-label">Filter kategori</label>
                         <select id="unit-category-filter" class="form-control">
                             <option value="">Semua Kategori</option>
                             @foreach($categories as $cat)
-                                <option value="{{ $cat->id }}">{{ $cat->name }} ({{ $cat->code_prefix }})</option>
+                                <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -188,11 +179,14 @@
 
                 @if($availableEquipment->isEmpty())
                     <div class="empty-state">
-                        <div class="empty-state-title">Saat ini tidak ada unit alat yang berstatus Tersedia</div>
-                        <p class="empty-state-desc">Seluruh unit sedang dipinjam, direservasi, atau dalam perawatan.</p>
+                        <div class="empty-state-title">Belum ada alat yang tersedia saat ini</div>
+                        <p class="empty-state-desc">Seluruh unit sedang dipinjam atau dalam perawatan laboratorium.</p>
                     </div>
                 @else
-                    <div style="display: flex; flex-direction: column; gap: 0.65rem; max-height: 620px; overflow-y: auto; padding-right: 0.25rem;">
+                    <div id="unit-filter-empty" style="display: none; padding: 1.5rem; text-align: center; color: var(--text-muted);">
+                        Tidak ada alat yang cocok dengan kata kunci atau kategori tersebut.
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.7rem; max-height: 640px; overflow-y: auto; padding-right: 0.25rem;">
                         @foreach($availableEquipment as $unit)
                             @php
                                 $isChecked = in_array($unit->id, $selectedIds, true);
@@ -213,22 +207,16 @@
                                     data-condition="{{ $unit->conditionLabel() }}"
                                     {{ $isChecked ? 'checked' : '' }}
                                 >
-                                <div style="flex: 1;">
+                                <div style="flex: 1; min-width: 0;">
                                     <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
-                                        <div style="display: flex; align-items: center; gap: 0.45rem;">
-                                            <span class="code-badge">{{ $unit->inventory_code }}</span>
-                                            <strong style="font-size: 0.92rem; color: var(--text-primary);">{{ $unit->name }}</strong>
-                                        </div>
-                                        <div style="display: flex; align-items: center; gap: 0.35rem;">
-                                            @include('partials.status-badge', ['type' => 'condition', 'value' => $unit->condition])
-                                            @include('partials.status-badge', ['type' => 'equipment_status', 'value' => $unit->operational_status])
-                                        </div>
+                                        <strong style="font-size: 0.96rem; color: var(--text-primary);">{{ $unit->name }}</strong>
+                                        <span class="code-badge">{{ $unit->inventory_code }}</span>
                                     </div>
-                                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                                    <div style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 0.2rem;">
                                         {{ $unit->specifications ?: $unit->description }}
                                     </div>
-                                    <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">
-                                        Kategori: <strong>{{ $unit->category?->name }}</strong> &bull; Lokasi: {{ $unit->location ?: '-' }}
+                                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                        {{ $unit->category?->name }} &bull; Lokasi: {{ $unit->location ?: '-' }}
                                     </div>
                                 </div>
                             </label>
@@ -240,4 +228,3 @@
     </div>
 </form>
 @endsection
-

@@ -1,9 +1,6 @@
 @php
     /**
-     * Komponen Badge Status Konsisten untuk:
-     * - Status Transaksi Peminjaman ($type = 'loan')
-     * - Status Operasional Unit Alat ($type = 'equipment_status')
-     * - Kondisi Fisik Unit Alat ($type = 'condition')
+     * Badge status ringkas dengan bahasa sehari-hari yang langsung dipahami.
      */
     $type = $type ?? 'loan';
     $value = $value ?? '';
@@ -15,7 +12,7 @@
     if ($type === 'loan') {
         if ($isOverdue && $value === 'dipinjam') {
             $badgeClass = 'badge-danger';
-            $label = 'Terlambat Pengembalian';
+            $label = 'Terlambat Kembali';
         } else {
             switch ($value) {
                 case 'menunggu':
@@ -24,7 +21,7 @@
                     break;
                 case 'disetujui':
                     $badgeClass = 'badge-info';
-                    $label = 'Disetujui (Siap Diambil)';
+                    $label = 'Siap Diambil';
                     break;
                 case 'dipinjam':
                     $badgeClass = 'badge-info';
@@ -32,7 +29,7 @@
                     break;
                 case 'dikembalikan':
                     $badgeClass = 'badge-success';
-                    $label = 'Dikembalikan';
+                    $label = 'Sudah Kembali';
                     break;
                 case 'ditolak':
                     $badgeClass = 'badge-danger';
@@ -52,26 +49,26 @@
                 break;
             case 'direservasi':
                 $badgeClass = 'badge-warning';
-                $label = 'Direservasi';
+                $label = 'Dipesan';
                 break;
             case 'dipinjam':
                 $badgeClass = 'badge-info';
-                $label = 'Sedang Dipinjam';
+                $label = 'Dipinjam';
                 break;
             case 'perawatan':
                 $badgeClass = 'badge-danger';
-                $label = 'Dalam Perawatan';
+                $label = 'Diservis';
                 break;
             case 'nonaktif':
                 $badgeClass = 'badge-neutral';
-                $label = 'Nonaktif';
+                $label = 'Arsip';
                 break;
         }
     } elseif ($type === 'condition') {
         switch ($value) {
             case 'baik':
                 $badgeClass = 'badge-success';
-                $label = 'Kondisi Baik';
+                $label = 'Baik';
                 break;
             case 'rusak_ringan':
                 $badgeClass = 'badge-warning';
@@ -85,7 +82,5 @@
     }
 @endphp
 <span class="badge {{ $badgeClass }}">
-    <span class="badge-dot"></span>
     {{ $label }}
 </span>
-

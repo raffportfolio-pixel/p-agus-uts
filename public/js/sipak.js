@@ -1,8 +1,8 @@
 /**
- * SIPAK Cloud — Interaksi UI, Pencegahan Double-Submit, dan Ringkasan Unit Terpilih
+ * SIPAK Cloud - Interaksi Navigasi, Aksesibilitas Keyboard, Pencegahan Kirim Ganda, dan Pemilihan Alat
  */
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Toggle Navigasi Mobile
+    // 1. Toggle Navigasi Mobile + Tutup dengan Escape (R-26, R-32)
     const mobileBtn = document.getElementById('mobile-menu-toggle');
     const navCollapse = document.getElementById('nav-collapse');
     if (mobileBtn && navCollapse) {
@@ -10,9 +10,17 @@ document.addEventListener('DOMContentLoaded', function () {
             const isOpen = navCollapse.classList.toggle('open');
             mobileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && navCollapse.classList.contains('open')) {
+                navCollapse.classList.remove('open');
+                mobileBtn.setAttribute('aria-expanded', 'false');
+                mobileBtn.focus();
+            }
+        });
     }
 
-    // 2. Pencegahan Pengiriman Formulir Berulang (Double-Submit Protection) & Indikator Proses
+    // 2. Pencegahan Kirim Ganda & Indikator Proses (Loading State - R-27)
     document.querySelectorAll('form[data-prevent-double-submit]').forEach(function (form) {
         form.addEventListener('submit', function (e) {
             if (form.dataset.submitted === 'true') {
@@ -20,7 +28,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 return false;
             }
 
-            // Konfirmasi tindakan bila ada atribut data-confirm
             const confirmMsg = form.getAttribute('data-confirm');
             if (confirmMsg && !window.confirm(confirmMsg)) {
                 e.preventDefault();
@@ -28,17 +35,30 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             form.dataset.submitted = 'true';
+            form.setAttribute('aria-busy', 'true');
             const submitBtns = form.querySelectorAll('button[type="submit"], input[type="submit"]');
             submitBtns.forEach(function (btn) {
                 const loadingText = btn.getAttribute('data-loading-text') || 'Memproses...';
                 btn.disabled = true;
                 btn.dataset.originalHtml = btn.innerHTML;
-                btn.innerHTML = '<span>' + loadingText + '</span>';
+                btn.innerHTML = '<span>' + escapeHtml(loadingText) + '</span>';
             });
         });
     });
 
-    // 3. Konfirmasi pada form tanpa data-prevent-double-submit tetapi memiliki data-confirm
+    // 3. Indikator Memuat pada Form Pencarian / Filter GET (Loading State - R-27)
+    document.querySelectorAll('form.filter-bar').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            form.setAttribute('aria-busy', 'true');
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Memuat...';
+            }
+        });
+    });
+
+    // 4. Konfirmasi pada form biasa dengan data-confirm
     document.querySelectorAll('form[data-confirm]:not([data-prevent-double-submit])').forEach(function (form) {
         form.addEventListener('submit', function (e) {
             const msg = form.getAttribute('data-confirm');
@@ -48,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // 4. Ringkasan Unit Terpilih pada Formulir Pengajuan Peminjaman
+    // 5. Ringkasan Alat Terpilih pada Formulir Peminjaman Mahasiswa
     const unitCheckboxes = document.querySelectorAll('.js-unit-checkbox');
     const summaryContainer = document.getElementById('selected-units-summary');
     const summaryCountBadge = document.getElementById('selected-units-count');
@@ -60,7 +80,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const checked = Array.from(unitCheckboxes).filter(cb => cb.checked);
         if (summaryCountBadge) {
-            summaryCountBadge.textContent = checked.length + ' Unit Dipilih';
+            summaryCountBadge.textContent = checked.length + ' alat dipilih';
         }
 
         unitCheckboxes.forEach(cb => {
@@ -71,24 +91,22 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         if (checked.length === 0) {
-            summaryContainer.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem; padding: 0.65rem 0;">Belum ada unit alat yang dipilih. Centang satu atau beberapa unit pada daftar di samping untuk melihat ringkasan sebelum pengajuan dikirim.</div>';
+            summaryContainer.innerHTML = '<div style="color: var(--text-muted); font-size: 0.9rem; padding: 0.4rem 0;">Belum ada alat yang dipilih. Centang alat pada daftar untuk memasukkannya ke pengajuan ini.</div>';
             return;
         }
 
-        let html = '<div style="display: flex; flex-direction: column; gap: 0.5rem;">';
+        let html = '<div style="display: flex; flex-direction: column; gap: 0.55rem;">';
         checked.forEach(function (cb) {
             const code = cb.getAttribute('data-code') || '';
             const name = cb.getAttribute('data-name') || '';
             const category = cb.getAttribute('data-category') || '';
-            const condition = cb.getAttribute('data-condition') || 'Baik';
 
-            html += '<div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.55rem 0.7rem; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.83rem;">'
-                + '<div>'
-                + '<span class="code-badge" style="margin-right: 0.45rem;">' + escapeHtml(code) + '</span>'
-                + '<strong style="color: var(--text-primary);">' + escapeHtml(name) + '</strong>'
-                + '<div style="color: var(--text-muted); font-size: 0.76rem; margin-top: 0.15rem;">Kategori: ' + escapeHtml(category) + ' &bull; Kondisi: ' + escapeHtml(condition) + '</div>'
+            html += '<div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.65rem 0.8rem; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.88rem;">'
+                + '<div style="min-width: 0;">'
+                + '<strong style="color: var(--text-primary); display: block;">' + escapeHtml(name) + '</strong>'
+                + '<div style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.15rem;"><span class="code-badge" style="margin-right: 0.4rem;">' + escapeHtml(code) + '</span>' + escapeHtml(category) + '</div>'
                 + '</div>'
-                + '<button type="button" class="btn btn-sm btn-secondary js-remove-selected-unit" data-target-id="' + cb.value + '" title="Hapus dari pilihan">Hapus</button>'
+                + '<button type="button" class="btn btn-sm btn-secondary js-remove-selected-unit" data-target-id="' + escapeHtml(cb.value) + '" aria-label="Batal pilih ' + escapeHtml(name) + '">Hapus</button>'
                 + '</div>';
         });
         html += '</div>';
@@ -114,14 +132,22 @@ document.addEventListener('DOMContentLoaded', function () {
     function filterUnitsInForm() {
         const keyword = (unitSearchInput ? unitSearchInput.value : '').toLowerCase().trim();
         const catId = unitCategoryFilter ? unitCategoryFilter.value : '';
+        let visibleCount = 0;
 
         document.querySelectorAll('.unit-selector-item').forEach(function (item) {
             const text = (item.getAttribute('data-search') || '').toLowerCase();
             const itemCat = item.getAttribute('data-category-id') || '';
             const matchText = !keyword || text.includes(keyword);
             const matchCat = !catId || itemCat === catId;
-            item.style.display = (matchText && matchCat) ? 'flex' : 'none';
+            const show = matchText && matchCat;
+            item.style.display = show ? 'flex' : 'none';
+            if (show) visibleCount++;
         });
+
+        const emptyFilterNotice = document.getElementById('unit-filter-empty');
+        if (emptyFilterNotice) {
+            emptyFilterNotice.style.display = visibleCount === 0 ? 'block' : 'none';
+        }
     }
 
     if (unitSearchInput) {
@@ -131,7 +157,7 @@ document.addEventListener('DOMContentLoaded', function () {
         unitCategoryFilter.addEventListener('change', filterUnitsInForm);
     }
 
-    // 5. Keranjang Pilihan Cepat pada Halaman Katalog Mahasiswa
+    // 6. Bar Pilihan Cepat di Halaman Katalog Mahasiswa
     const catalogCheckboxes = document.querySelectorAll('.js-catalog-select');
     const catalogTray = document.getElementById('catalog-selection-tray');
     const catalogTrayCount = document.getElementById('catalog-tray-count');
@@ -146,7 +172,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         catalogTray.style.display = 'flex';
         if (catalogTrayCount) {
-            catalogTrayCount.textContent = selectedIds.length + ' unit dipilih';
+            catalogTrayCount.textContent = selectedIds.length + ' alat dipilih';
         }
         const baseUrl = catalogTrayLink.getAttribute('data-base-url');
         const params = selectedIds.map(id => 'units[]=' + encodeURIComponent(id)).join('&');
@@ -167,4 +193,3 @@ document.addEventListener('DOMContentLoaded', function () {
             .replace(/'/g, '&#039;');
     }
 });
-

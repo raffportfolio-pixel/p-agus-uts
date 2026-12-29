@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Profil Pengguna')
+@section('title', 'Profil Saya')
 
 @section('content')
 <div class="page-header">
     <div>
-        <h1 class="page-title">Profil Pengguna</h1>
-        <p class="page-description">Kelola identitas akademik, kontak aktif, serta keamanan kata sandi akun Anda.</p>
+        <h1 class="page-title">Profil Saya</h1>
+        <p class="page-description">Perbarui data diri, nomor WhatsApp aktif, atau kata sandi akun Anda.</p>
     </div>
     <div class="page-actions">
-        <span class="role-pill {{ $user->role }}">Peran: {{ $user->isAdmin() ? 'Admin / Petugas Lab' : 'Mahasiswa Peminjam' }}</span>
+        <span class="role-pill {{ $user->role }}">{{ $user->isAdmin() ? 'Admin Laboratorium' : 'Mahasiswa' }}</span>
     </div>
 </div>
 
@@ -17,8 +17,8 @@
     <div class="card">
         <div class="card-header">
             <div>
-                <h2 class="card-title">Data Identitas &amp; Kontak</h2>
-                <p class="card-subtitle">Informasi ini dicantumkan pada dokumen pengajuan dan bukti peminjaman alat.</p>
+                <h2 class="card-title">Data Diri &amp; Kontak</h2>
+                <p class="card-subtitle">Dipakai pada bukti peminjaman dan pengembalian alat.</p>
             </div>
         </div>
         <div class="card-body">
@@ -36,7 +36,7 @@
 
                 <div class="grid-2">
                     <div class="form-group">
-                        <label for="nim_nip" class="form-label">{{ $user->isAdmin() ? 'NIP / ID Petugas' : 'NIM Mahasiswa' }} <span class="required">*</span></label>
+                        <label for="nim_nip" class="form-label">{{ $user->isAdmin() ? 'NIP / ID Petugas' : 'NIM' }} <span class="required">*</span></label>
                         <input type="text" id="nim_nip" name="nim_nip" value="{{ old('nim_nip', $user->nim_nip) }}" class="form-control @error('nim_nip') is-invalid @enderror" required>
                         @error('nim_nip')
                             <span class="form-error">{{ $message }}</span>
@@ -44,7 +44,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="phone" class="form-label">Nomor Telepon / WhatsApp <span class="required">*</span></label>
+                        <label for="phone" class="form-label">Nomor WhatsApp <span class="required">*</span></label>
                         <input type="text" id="phone" name="phone" value="{{ old('phone', $user->phone) }}" class="form-control @error('phone') is-invalid @enderror" required>
                         @error('phone')
                             <span class="form-error">{{ $message }}</span>
@@ -53,7 +53,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="email" class="form-label">Email Institusi <span class="required">*</span></label>
+                    <label for="email" class="form-label">Email Kampus <span class="required">*</span></label>
                     <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}" class="form-control @error('email') is-invalid @enderror" required>
                     @error('email')
                         <span class="form-error">{{ $message }}</span>
@@ -61,15 +61,15 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="department" class="form-label">{{ $user->isAdmin() ? 'Unit Kerja / Laboratorium' : 'Program Studi / Jurusan' }} <span class="required">*</span></label>
+                    <label for="department" class="form-label">{{ $user->isAdmin() ? 'Unit Kerja' : 'Program Studi' }} <span class="required">*</span></label>
                     <input type="text" id="department" name="department" value="{{ old('department', $user->department) }}" class="form-control @error('department') is-invalid @enderror" required>
                     @error('department')
                         <span class="form-error">{{ $message }}</span>
                     @enderror
                 </div>
 
-                <button type="submit" class="btn btn-primary" data-loading-text="Menyimpan Profil...">
-                    Simpan Perubahan Profil
+                <button type="submit" class="btn btn-primary" data-loading-text="Menyimpan...">
+                    Simpan Profil
                 </button>
             </form>
         </div>
@@ -78,8 +78,8 @@
     <div class="card">
         <div class="card-header">
             <div>
-                <h2 class="card-title">Ubah Kata Sandi</h2>
-                <p class="card-subtitle">Gunakan kombinasi minimal 8 karakter untuk menjaga keamanan akun.</p>
+                <h2 class="card-title">Ganti Kata Sandi</h2>
+                <p class="card-subtitle">Minimal 8 karakter.</p>
             </div>
         </div>
         <div class="card-body">
@@ -88,7 +88,7 @@
                 @method('PUT')
 
                 <div class="form-group">
-                    <label for="current_password" class="form-label">Kata Sandi Saat Ini <span class="required">*</span></label>
+                    <label for="current_password" class="form-label">Kata Sandi Lama <span class="required">*</span></label>
                     <input type="password" id="current_password" name="current_password" class="form-control @error('current_password') is-invalid @enderror" required>
                     @error('current_password')
                         <span class="form-error">{{ $message }}</span>
@@ -104,16 +104,15 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="password_confirmation" class="form-label">Konfirmasi Kata Sandi Baru <span class="required">*</span></label>
+                    <label for="password_confirmation" class="form-label">Ulangi Kata Sandi Baru <span class="required">*</span></label>
                     <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" required>
                 </div>
 
-                <button type="submit" class="btn btn-secondary" data-loading-text="Memperbarui Kata Sandi...">
-                    Perbarui Kata Sandi
+                <button type="submit" class="btn btn-secondary" data-loading-text="Memperbarui...">
+                    Simpan Kata Sandi Baru
                 </button>
             </form>
         </div>
     </div>
 </div>
 @endsection
-

@@ -1,38 +1,63 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Peminjaman ' . $loan->loan_code)
+@section('title', 'Detail Pinjaman ' . $loan->loan_code)
 
 @section('content')
 <div class="breadcrumb">
-    <a href="{{ route('student.loans.index') }}">Peminjaman Saya</a>
+    <a href="{{ route('student.loans.index') }}">Pinjaman Saya</a>
     <span>/</span>
     <span>{{ $loan->loan_code }}</span>
 </div>
 
 <div class="page-header">
     <div>
-        <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.4rem; flex-wrap: wrap;">
             <span class="code-badge">{{ $loan->loan_code }}</span>
             @include('partials.status-badge', ['type' => 'loan', 'value' => $loan->status, 'isOverdue' => $loan->isOverdue()])
             @if($loan->isOverdue())
-                <span class="badge badge-danger">Keterlambatan Aktif: {{ $loan->currentLateDays() }} Hari</span>
+                <span class="badge badge-danger">Terlambat {{ $loan->currentLateDays() }} hari</span>
             @endif
         </div>
         <h1 class="page-title">{{ $loan->purpose }}</h1>
         <p class="page-description">
-            Diajukan pada {{ $loan->requested_at?->format('d M Y, H:i') }} WIB &bull; {{ $loan->course_or_organization }}
+            Diajukan {{ $loan->requested_at?->format('d M Y, H:i') }} WIB &bull; {{ $loan->course_or_organization }}
         </p>
     </div>
 
     <div class="page-actions">
-        <a href="{{ route('student.loans.index') }}" class="btn btn-secondary">&larr; Kembali ke Daftar</a>
+        <a href="{{ route('student.loans.index') }}" class="btn btn-secondary">Kembali ke Pinjaman Saya</a>
+    </div>
+</div>
+
+<!-- Penunjuk Tahap Alur Peminjaman -->
+@php
+    $isStopped = in_array($loan->status, ['ditolak', 'dibatalkan'], true);
+    $stepMap = ['menunggu' => 1, 'disetujui' => 2, 'dipinjam' => 3, 'dikembalikan' => 4];
+    $currentStep = $stepMap[$loan->status] ?? 1;
+@endphp
+<div class="loan-steps" aria-label="Tahap pinjaman Anda">
+    <div class="loan-step {{ $isStopped ? 'is-stopped' : ($currentStep > 1 ? 'is-done' : 'is-current') }}">
+        <span class="loan-step-num">Tahap 1</span>
+        <span class="loan-step-label">{{ $isStopped ? ucfirst($loan->status) : 'Menunggu Persetujuan' }}</span>
+    </div>
+    <div class="loan-step {{ ! $isStopped && $currentStep > 2 ? 'is-done' : (! $isStopped && $currentStep === 2 ? 'is-current' : '') }}">
+        <span class="loan-step-num">Tahap 2</span>
+        <span class="loan-step-label">Ambil Alat di Loket</span>
+    </div>
+    <div class="loan-step {{ ! $isStopped && $currentStep > 3 ? 'is-done' : (! $isStopped && $currentStep === 3 ? 'is-current' : '') }}">
+        <span class="loan-step-num">Tahap 3</span>
+        <span class="loan-step-label">Sedang Dipinjam</span>
+    </div>
+    <div class="loan-step {{ ! $isStopped && $currentStep === 4 ? 'is-done' : '' }}">
+        <span class="loan-step-num">Tahap 4</span>
+        <span class="loan-step-label">Selesai Dikembalikan</span>
     </div>
 </div>
 
 @if($loan->status === \App\Models\Loan::STATUS_REJECTED && $loan->rejection_reason)
     <div class="alert alert-danger">
         <div>
-            <strong>Alasan Penolakan Pengajuan:</strong><br>
+            <strong>Alasan Penolakan:</strong><br>
             {{ $loan->rejection_reason }}
         </div>
     </div>
@@ -50,55 +75,48 @@
 @if($loan->admin_notes)
     <div class="alert alert-info">
         <div>
-            <strong>Catatan Petugas Laboratorium:</strong><br>
+            <strong>Pesan dari Petugas Laboratorium:</strong><br>
             {{ $loan->admin_notes }}
         </div>
     </div>
 @endif
 
 <div class="grid-sidebar">
-    <!-- Daftar Unit Alat dalam Transaksi -->
     <div class="card">
         <div class="card-header">
             <div>
-                <h2 class="card-title">Daftar Unit Alat yang Dipinjam ({{ $loan->items->count() }} Unit)</h2>
-                <p class="card-subtitle">Status penyerahan dan catatan pengembalian per unit inventaris</p>
+                <h2 class="card-title">Daftar Alat ({{ $loan->items->count() }} Unit)</h2>
             </div>
         </div>
         <div class="table-responsive">
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Kode Unit</th>
-                        <th>Nama Alat &amp; Kategori</th>
-                        <th>Kondisi Saat Diserahkan</th>
-                        <th>Status &amp; Kondisi Pengembalian</th>
+                        <th>Nama &amp; Kode Alat</th>
+                        <th>Kondisi Saat Diambil</th>
+                        <th>Status Pengembalian</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($loan->items as $item)
                         <tr>
                             <td>
-                                <span class="code-badge">{{ $item->equipment?->inventory_code }}</span>
-                            </td>
-                            <td>
-                                <div style="font-weight: 600;">
+                                <div style="font-weight: 700;">
                                     <a href="{{ route('catalog.show', $item->equipment) }}">{{ $item->equipment?->name }}</a>
                                 </div>
-                                <div style="font-size: 0.76rem; color: var(--text-muted);">
-                                    {{ $item->equipment?->category?->name }} &bull; {{ $item->equipment?->location }}
+                                <div style="display: flex; align-items: center; gap: 0.4rem; margin-top: 0.2rem; flex-wrap: wrap;">
+                                    <span class="code-badge">{{ $item->equipment?->inventory_code }}</span>
+                                    <span style="font-size: 0.8rem; color: var(--text-muted);">{{ $item->equipment?->location }}</span>
                                 </div>
                             </td>
                             <td>
                                 @if($item->condition_on_handover)
                                     @include('partials.status-badge', ['type' => 'condition', 'value' => $item->condition_on_handover])
                                     @if($item->handover_notes)
-                                        <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
-                                            {{ $item->handover_notes }}
-                                        </div>
+                                        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">{{ $item->handover_notes }}</div>
                                     @endif
                                 @else
-                                    <span style="color: var(--text-muted); font-size: 0.82rem;">Belum diserahkan</span>
+                                    <span style="color: var(--text-muted);">Belum diambil</span>
                                 @endif
                             </td>
                             <td>
@@ -107,21 +125,16 @@
                                         <span class="badge badge-success">Sudah Kembali</span>
                                         @include('partials.status-badge', ['type' => 'condition', 'value' => $item->returnRecord->condition_on_return])
                                     </div>
-                                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
-                                        Pada {{ $item->returnRecord->returned_at?->format('d M Y, H:i') }}
+                                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">
+                                        {{ $item->returnRecord->returned_at?->format('d M Y, H:i') }}
                                         @if($item->returnRecord->late_days > 0)
-                                            &bull; <strong style="color: var(--danger-solid);">Terlambat {{ $item->returnRecord->late_days }} hari</strong>
+                                            &bull; <strong style="color: var(--danger-text);">Terlambat {{ $item->returnRecord->late_days }} hari</strong>
                                         @endif
                                     </div>
-                                    @if($item->returnRecord->return_notes)
-                                        <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 0.2rem;">
-                                            Catatan: {{ $item->returnRecord->return_notes }}
-                                        </div>
-                                    @endif
                                 @elseif($loan->status === \App\Models\Loan::STATUS_BORROWED)
                                     <span class="badge badge-warning">Masih Dipinjam</span>
                                 @else
-                                    <span style="color: var(--text-muted); font-size: 0.82rem;">-</span>
+                                    <span style="color: var(--text-muted);">-</span>
                                 @endif
                             </td>
                         </tr>
@@ -131,73 +144,62 @@
         </div>
     </div>
 
-    <!-- Sidebar Rincian Transaksi & Pembatalan -->
-    <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+    <div style="display: flex; flex-direction: column; gap: 1.35rem;">
         <div class="card">
             <div class="card-header">
-                <h2 class="card-title">Rincian Waktu &amp; Petugas</h2>
+                <h2 class="card-title">Jadwal &amp; Keterangan</h2>
             </div>
-            <div class="card-body">
-                <table class="data-table" style="border: 1px solid var(--border-color);">
-                    <tbody>
-                        <tr>
-                            <th>Peminjam</th>
-                            <td>{{ $loan->user?->name }} ({{ $loan->user?->nim_nip }})</td>
-                        </tr>
-                        <tr>
-                            <th>Dosen / PIC</th>
-                            <td>{{ $loan->lecturer_or_pic ?: '-' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Rencana Ambil</th>
-                            <td><strong>{{ $loan->planned_pickup_date?->format('d M Y') }}</strong></td>
-                        </tr>
-                        <tr>
-                            <th>Batas Pengembalian</th>
-                            <td>
-                                <strong style="color: {{ $loan->isOverdue() ? 'var(--danger-solid)' : 'inherit' }};">
-                                    {{ $loan->due_date?->format('d M Y') }}
-                                </strong>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th>Waktu Diserahkan</th>
-                            <td>{{ $loan->actual_handover_at ? $loan->actual_handover_at->format('d M Y, H:i') : '-' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Waktu Selesai Kembali</th>
-                            <td>{{ $loan->completed_return_at ? $loan->completed_return_at->format('d M Y, H:i') : '-' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Petugas Verifikasi</th>
-                            <td>{{ $loan->approver?->name ?: '-' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Petugas Penyerahan</th>
-                            <td>{{ $loan->handoverOfficer?->name ?: '-' }}</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="compact-list">
+                <div class="compact-list-item">
+                    <span style="color: var(--text-secondary);">Peminjam</span>
+                    <strong>{{ $loan->user?->name }}</strong>
+                </div>
+                <div class="compact-list-item">
+                    <span style="color: var(--text-secondary);">Dosen / Pembina</span>
+                    <span>{{ $loan->lecturer_or_pic ?: '-' }}</span>
+                </div>
+                <div class="compact-list-item">
+                    <span style="color: var(--text-secondary);">Rencana Ambil</span>
+                    <strong>{{ $loan->planned_pickup_date?->format('d M Y') }}</strong>
+                </div>
+                <div class="compact-list-item">
+                    <span style="color: var(--text-secondary);">Batas Kembali</span>
+                    <strong style="color: {{ $loan->isOverdue() ? 'var(--danger-text)' : 'inherit' }};">
+                        {{ $loan->due_date?->format('d M Y') }}
+                    </strong>
+                </div>
+                @if($loan->actual_handover_at)
+                    <div class="compact-list-item">
+                        <span style="color: var(--text-secondary);">Waktu Diambil</span>
+                        <span>{{ $loan->actual_handover_at->format('d M Y, H:i') }}</span>
+                    </div>
+                @endif
+                @if($loan->completed_return_at)
+                    <div class="compact-list-item">
+                        <span style="color: var(--text-secondary);">Selesai Kembali</span>
+                        <span>{{ $loan->completed_return_at->format('d M Y, H:i') }}</span>
+                    </div>
+                @endif
             </div>
         </div>
 
         @if($loan->status === \App\Models\Loan::STATUS_PENDING)
             <div class="card" style="border-color: var(--danger-border);">
                 <div class="card-header">
-                    <h2 class="card-title" style="color: var(--danger-text);">Batalkan Pengajuan</h2>
+                    <h2 class="card-title" style="color: var(--danger-text);">Batalkan Permintaan</h2>
                 </div>
                 <div class="card-body">
-                    <p style="margin: 0 0 0.85rem; font-size: 0.84rem; color: var(--text-secondary);">
-                        Selama pengajuan masih berstatus <strong>Menunggu Persetujuan</strong>, Anda dapat membatalkannya kapan saja.
+                    <p style="margin: 0 0 0.9rem; font-size: 0.88rem; color: var(--text-secondary);">
+                        Permintaan masih bisa dibatalkan selama belum disetujui petugas.
                     </p>
-                    <form method="POST" action="{{ route('student.loans.cancel', $loan) }}" data-prevent-double-submit data-confirm="Apakah Anda yakin ingin membatalkan pengajuan {{ $loan->loan_code }}?">
+                    <form method="POST" action="{{ route('student.loans.cancel', $loan) }}" data-prevent-double-submit data-confirm="Batalkan permintaan {{ $loan->loan_code }}?">
                         @csrf
                         <div class="form-group">
                             <label for="cancellation_reason" class="form-label">Alasan Pembatalan (Opsional)</label>
-                            <input type="text" id="cancellation_reason" name="cancellation_reason" class="form-control" placeholder="Contoh: Jadwal praktikum diundur minggu depan">
+                            <input type="text" id="cancellation_reason" name="cancellation_reason" class="form-control" placeholder="Contoh: Jadwal praktikum diundur">
                         </div>
-                        <button type="submit" class="btn btn-danger btn-block" data-loading-text="Membatalkan Pengajuan...">
-                            Batalkan Pengajuan Ini
+                        <button type="submit" class="btn btn-danger btn-block" data-loading-text="Membatalkan...">
+                            Batalkan Permintaan Ini
                         </button>
                     </form>
                 </div>
@@ -206,4 +208,3 @@
     </div>
 </div>
 @endsection
-

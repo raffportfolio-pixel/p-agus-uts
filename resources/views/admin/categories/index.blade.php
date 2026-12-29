@@ -1,22 +1,35 @@
 @extends('layouts.app')
 
-@section('title', 'Pengelolaan Kategori Alat')
+@section('title', 'Kategori Alat')
 
 @section('content')
 <div class="page-header">
     <div>
-        <h1 class="page-title">Pengelolaan Kategori Alat</h1>
-        <p class="page-description">Kelola pengelompokan jenis alat laboratorium dan kode prefiks inventaris.</p>
+        <h1 class="page-title">Inventaris Alat Laboratorium</h1>
+        <p class="page-description">Kelola pengelompokan jenis alat dan kode awalannya (misal CAM untuk kamera).</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ route('admin.equipment.create') }}" class="btn btn-primary">+ Tambah Alat Baru</a>
     </div>
 </div>
 
+<nav class="subnav" aria-label="Menu Inventaris">
+    <a href="{{ route('admin.equipment.index') }}" class="subnav-link">
+        Daftar Unit Alat
+    </a>
+    <a href="{{ route('admin.categories.index') }}" class="subnav-link active" aria-current="page">
+        Kategori Alat
+    </a>
+    <a href="{{ route('catalog.index') }}" class="subnav-link">
+        Tampilan Katalog
+    </a>
+</nav>
+
 <div class="grid-form-sidebar">
-    <!-- Formulir Tambah / Edit Kategori -->
     <div class="card">
         <div class="card-header">
             <div>
                 <h2 class="card-title">{{ $editingCategory ? 'Edit Kategori: ' . $editingCategory->name : 'Tambah Kategori Baru' }}</h2>
-                <p class="card-subtitle">{{ $editingCategory ? 'Perbarui informasi kategori alat' : 'Buat kategori baru untuk pengelompokan unit alat' }}</p>
             </div>
         </div>
         <div class="card-body">
@@ -47,37 +60,37 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="code_prefix" class="form-label">Kode Prefiks Inventaris <span class="required">*</span></label>
+                    <label for="code_prefix" class="form-label">Kode Awalan <span class="required">*</span></label>
                     <input
                         type="text"
                         id="code_prefix"
                         name="code_prefix"
                         value="{{ old('code_prefix', $editingCategory?->code_prefix) }}"
                         class="form-control @error('code_prefix') is-invalid @enderror"
-                        placeholder="Contoh: CAM, PRJ, MIC, TRP, LPT"
+                        placeholder="Contoh: CAM, PRJ, MIC"
                         maxlength="10"
                         required
                     >
-                    <span class="form-hint">Digunakan sebagai standar penamaan kode unit (misal: CAM-SNY-001).</span>
+                    <span class="form-hint">Dipakai untuk awalan kode alat (contoh: CAM-SNY-001).</span>
                     @error('code_prefix')
                         <span class="form-error">{{ $message }}</span>
                     @enderror
                 </div>
 
                 <div class="form-group">
-                    <label for="description" class="form-label">Deskripsi Kategori</label>
+                    <label for="description" class="form-label">Deskripsi Singkat</label>
                     <textarea
                         id="description"
                         name="description"
                         class="form-control @error('description') is-invalid @enderror"
-                        placeholder="Penjelasan singkat cakupan alat dalam kategori ini..."
+                        placeholder="Contoh: Kamera, lensa, dan perlengkapan foto/video..."
                     >{{ old('description', $editingCategory?->description) }}</textarea>
                     @error('description')
                         <span class="form-error">{{ $message }}</span>
                     @enderror
                 </div>
 
-                <div style="display: flex; gap: 0.5rem;">
+                <div style="display: flex; gap: 0.55rem; flex-wrap: wrap;">
                     <button type="submit" class="btn btn-primary" data-loading-text="Menyimpan...">
                         {{ $editingCategory ? 'Simpan Perubahan' : 'Simpan Kategori' }}
                     </button>
@@ -89,15 +102,14 @@
         </div>
     </div>
 
-    <!-- Tabel Daftar Kategori -->
     <div class="card">
         <div class="card-header">
             <div>
-                <h2 class="card-title">Daftar Kategori Terdaftar ({{ $categories->total() }})</h2>
-                <p class="card-subtitle">Kategori yang masih memiliki unit alat tidak dapat dihapus demi menjaga integritas relasi.</p>
+                <h2 class="card-title">Daftar Kategori ({{ $categories->total() }})</h2>
             </div>
-            <form method="GET" action="{{ route('admin.categories.index') }}" style="display: flex; gap: 0.4rem;">
-                <input type="text" name="q" value="{{ $search }}" class="form-control" placeholder="Cari kategori..." style="width: 190px;">
+            <form method="GET" action="{{ route('admin.categories.index') }}" style="display: flex; gap: 0.45rem; align-items: center;">
+                <label for="cat-q" class="sr-only">Cari kategori</label>
+                <input type="text" id="cat-q" name="q" value="{{ $search }}" class="form-control" placeholder="Cari kategori..." style="width: 190px;">
                 <button type="submit" class="btn btn-sm btn-secondary">Cari</button>
             </form>
         </div>
@@ -106,27 +118,28 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Prefiks</th>
-                        <th>Nama &amp; Deskripsi Kategori</th>
-                        <th>Total Unit</th>
-                        <th>Tersedia</th>
-                        <th>Dipinjam/Reservasi</th>
-                        <th>Tindakan</th>
+                        <th>Kategori</th>
+                        <th>Jumlah Alat</th>
+                        <th>Siap Pakai</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($categories as $category)
                         <tr>
-                            <td><span class="code-badge">{{ $category->code_prefix }}</span></td>
                             <td>
-                                <div style="font-weight: 600;">{{ $category->name }}</div>
-                                <div style="font-size: 0.78rem; color: var(--text-secondary);">{{ $category->description ?: '-' }}</div>
+                                <div style="display: flex; align-items: center; gap: 0.45rem;">
+                                    <span class="code-badge">{{ $category->code_prefix }}</span>
+                                    <strong style="color: var(--text-primary);">{{ $category->name }}</strong>
+                                </div>
+                                @if($category->description)
+                                    <div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.2rem;">{{ $category->description }}</div>
+                                @endif
                             </td>
                             <td><strong>{{ $category->equipment_count }}</strong> unit</td>
-                            <td><span class="badge badge-success">{{ $category->available_equipment_count }}</span></td>
-                            <td><span class="badge badge-info">{{ $category->borrowed_equipment_count }}</span></td>
+                            <td><span class="badge badge-success">{{ $category->available_equipment_count }} tersedia</span></td>
                             <td>
-                                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                                <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
                                     <a href="{{ route('admin.categories.index', ['edit' => $category->id]) }}" class="btn btn-sm btn-secondary">Edit</a>
                                     @if($category->equipment_count === 0)
                                         <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" data-prevent-double-submit data-confirm="Hapus kategori {{ $category->name }}?">
@@ -135,14 +148,14 @@
                                             <button type="submit" class="btn btn-sm btn-danger-outline">Hapus</button>
                                         </form>
                                     @else
-                                        <a href="{{ route('admin.equipment.index', ['category_id' => $category->id]) }}" class="btn btn-sm btn-secondary" title="Lihat unit dalam kategori ini">Lihat Unit</a>
+                                        <a href="{{ route('admin.equipment.index', ['category_id' => $category->id]) }}" class="btn btn-sm btn-secondary">Lihat Alat</a>
                                     @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">Belum ada kategori yang terdaftar.</td>
+                            <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-muted);">Belum ada kategori alat.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -153,4 +166,3 @@
 
 @include('partials.pagination', ['paginator' => $categories])
 @endsection
-
