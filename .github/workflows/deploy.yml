@@ -43,16 +43,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup PHP 8.3
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: pdo_mysql, mbstring, fileinfo
-          coverage: none
-
-      - name: Install production dependencies
-        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
-
       - name: Sync files to Virtualmin via FTP (Port 2121)
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -64,6 +54,7 @@ jobs:
           exclude: |
             **/.git*
             **/.git*/**
+            **/vendor/**
             **/node_modules/**
             **/tests/**
             .env
