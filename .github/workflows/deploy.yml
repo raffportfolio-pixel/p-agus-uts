@@ -1,4 +1,4 @@
-name: CI/CD Deploy SIPAK Cloud
+name: CI/CD Deploy SIPAK Cloud (FTP)
 
 on:
   push:
@@ -35,33 +35,43 @@ jobs:
         run: php artisan test
 
   deploy:
-    name: Deploy to Virtualmin (raalfy.ftiku.my.id)
+    name: Deploy via FTP (Port 2121) to Virtualmin
     needs: test
     runs-on: ubuntu-latest
 
     steps:
-      - name: Trigger HTTPS Deploy Webhook
-        env:
-          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
-          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
-        run: |
-          if [ -z "${DEPLOY_URL}" ] || [ -z "${DEPLOY_TOKEN}" ]; then
-            echo "ERROR: Secret DEPLOY_URL dan DEPLOY_TOKEN wajib diisi di GitHub Actions Secrets."
-            exit 1
-          fi
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-          echo "Mengirim permintaan deploy ke server Virtualmin..."
-          HTTP_CODE=$(curl -k -sS -o deploy_response.json -w "%{http_code}" \
-            --max-time 300 \
-            -X POST "${DEPLOY_URL}" \
-            -H "X-Deploy-Token: ${DEPLOY_TOKEN}" \
-            -H "Accept: application/json")
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, fileinfo
+          coverage: none
 
-          echo "HTTP Status: ${HTTP_CODE}"
-          cat deploy_response.json
-          echo ""
+      - name: Install production dependencies
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
 
-          if [ "${HTTP_CODE}" -ne 200 ]; then
-            echo "Deploy gagal dengan status HTTP ${HTTP_CODE}."
-            exit 1
-          fi
+      - name: Sync files to Virtualmin via FTP (Port 2121)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: 2121
+          server-dir: /app/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/tests/**
+            .env
+            .env.*
+            !.env.example
+            database/*.sqlite
+            storage/logs/**
+            storage/framework/cache/**
+            storage/framework/sessions/**
+            storage/framework/views/**
+            storage/app/public/**
